@@ -1,0 +1,187 @@
+/* Cecilia's own colour variables throughout, so the bar follows its theme, accent and colour mode. */
+
+.vf-anchor {
+  display: contents;
+}
+
+.vf-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.vf-button {
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+
+.vf-button[class*="ghost"],
+.vf-speed[class*="ghost"] {
+  color: var(--muted);
+}
+
+.vf-button[class*="ghost"]:hover:not([data-disabled="true"]),
+.vf-speed[class*="ghost"]:hover {
+  color: var(--foreground);
+}
+
+.vf-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--separator);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  color: var(--surface-foreground);
+  box-shadow: var(--overlay-shadow);
+  outline: none;
+}
+
+.vf-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.vf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vf-danger {
+  color: var(--danger);
+}
+
+.vf-time,
+.vf-length {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vf-time {
+  color: var(--muted);
+}
+
+.vf-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.vf-speed {
+  min-width: 2.5rem;
+  height: 2rem;
+  padding: 0 0.375rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vf-speeds {
+  display: flex;
+  padding: 0.25rem;
+}
+
+.vf-wave {
+  position: relative;
+  flex: 1;
+  height: 2.5rem;
+  /* Room for the handles at both ends. */
+  margin: 0 0.5rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.vf-bars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--muted);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.vf-bars path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.vf-bars--selected {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.vf-selection {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0.25rem;
+  background-color: var(--accent-soft);
+  pointer-events: none;
+}
+
+.vf-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background-color: var(--foreground);
+  pointer-events: none;
+}
+
+/* A 14px target around a 4px grip, outside the selection so that the two never cover each other. */
+.vf-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  cursor: ew-resize;
+  outline: none;
+}
+
+.vf-handle--start {
+  transform: translateX(-100%);
+}
+
+.vf-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 2px;
+  background-color: var(--accent);
+}
+
+.vf-handle--start::after {
+  right: 0;
+}
+
+.vf-handle--end::after {
+  left: 0;
+}
+
+.vf-handle:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
