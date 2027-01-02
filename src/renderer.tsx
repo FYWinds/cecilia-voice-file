@@ -1,3 +1,4 @@
+import type { Peer } from '@acidify/cecilia-plugin-sdk/model';
 import { type ComposerToolbarContext, defineRendererPlugin } from '@acidify/cecilia-plugin-sdk/renderer';
 import { Button } from '@acidify/cecilia-plugin-sdk/ui';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -23,8 +24,14 @@ export default defineRendererPlugin({
 
     ctx.slots.register('composer.above', {
       id: 'voice-file-bar',
-      render: ({ peer, online }) => <VoiceFileBar peer={peer} online={online} files={files} media={ctx.media} />,
+      render: ({ peer, online }) => <ConfiguredBar peer={peer} online={online} />,
     });
+
+    function ConfiguredBar({ peer, online }: { peer: Peer; online: boolean }) {
+      const { maxLength } = ctx.config.useConfig<{ maxLength: string }>();
+      const maxSeconds = maxLength === 'unlimited' ? Infinity : Number(maxLength);
+      return <VoiceFileBar peer={peer} online={online} files={files} media={ctx.media} maxSeconds={maxSeconds} />;
+    }
 
     // While a file is open, dropping another one on the chat replaces it instead of sending it as a file.
     ctx.composer.onDrop(({ files: dropped }) => {

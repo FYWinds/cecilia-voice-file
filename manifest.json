@@ -12,5 +12,22 @@
   "update": {
     "provider": "github-release",
     "repo": "FYWinds/cecilia-voice-file"
+  },
+  "defaultConfig": {
+    "maxLength": "60"
+  },
+  "configSchema": {
+    "maxLength": {
+      "type": "enum",
+      "title": "单条语音最长时长",
+      "description": "超过 60 秒是 QQ 会员专属功能：QQ 会员最长 3 分钟，超级会员最长 5 分钟。超出账号权限的语音可能发送失败",
+      "default": "60",
+      "options": [
+        { "value": "60", "label": "60 秒（所有用户）" },
+        { "value": "180", "label": "3 分钟（QQ 会员）" },
+        { "value": "300", "label": "5 分钟（超级会员）" },
+        { "value": "unlimited", "label": "不限" }
+      ]
+    }
   }
 }

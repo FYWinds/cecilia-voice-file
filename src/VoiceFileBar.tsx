@@ -1,9 +1,9 @@
-import { maxRecordDuration, type Peer } from '@acidify/cecilia-plugin-sdk/model';
+import type { Peer } from '@acidify/cecilia-plugin-sdk/model';
 import type { RendererExtensionContext } from '@acidify/cecilia-plugin-sdk/renderer';
 import { Button, Popover, Spinner, Tooltip } from '@acidify/cecilia-plugin-sdk/ui';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
-import { changeSpeed, measurePeaks, type Samples, sampleRate, toPcm16 } from './audio.ts';
+import { changeSpeed, encodeClip, measurePeaks, type Samples, sampleRate } from './audio.ts';
 import { CloseIcon, CutEndIcon, CutStartIcon, PauseIcon, PlayIcon, SendIcon } from './icons.tsx';
 import { Preview } from './preview.ts';
 import { clock, type Edge, fitted, limitsFor, type Range, withEdge } from './selection.ts';
@@ -17,16 +17,21 @@ interface BarProps {
   online: boolean;
   files: VoiceFiles;
   media: RendererExtensionContext['media'];
+  /** The longest voice message the settings allow; may be `Infinity`. */
+  maxSeconds: number;
 }
 
 /** Sits above the composer while a file is open. */
-export function VoiceFileBar({ peer, online, files, media }: BarProps) {
+export function VoiceFileBar({ peer, online, files, media, maxSeconds }: BarProps) {
   const session = useSyncExternalStore(files.subscribe, files.get);
   // Leaving the conversation drops the file, as Cecilia's own recording bar does.
   useEffect(() => files.close, [files, peer.scene, peer.uin]);
   if (!session) return null;
   if (session.phase === 'ready') {
-    return <Editor session={session} online={online} files={files} media={media} />;
+    // Another limit starts the selection over.
+    return (
+      <Editor key={maxSeconds} session={session} online={online} files={files} media={media} maxSeconds={maxSeconds} />
+    );
   }
   return (
     <div role="region" aria-label="语音文件" className="vf-bar">
@@ -64,12 +69,12 @@ interface EditorProps extends Omit<BarProps, 'peer'> {
   session: Extract<Session, { phase: 'ready' }>;
 }
 
-function Editor({ session, online, files, media }: EditorProps) {
+function Editor({ session, online, files, media, maxSeconds }: EditorProps) {
   const { samples, fileName, toolbar } = session;
   const duration = samples.length / sampleRate;
   const peaks = useMemo(() => measurePeaks(samples), [samples]);
   const [speed, setSpeed] = useState(1);
-  const limits = useMemo(() => limitsFor(duration, speed), [duration, speed]);
+  const limits = useMemo(() => limitsFor(duration, speed, maxSeconds), [duration, speed, maxSeconds]);
   const [range, setRange] = useState<Range>({ start: 0, end: limits.max });
   const [view, setView] = useState<Range>({ start: 0, end: duration });
   const [isPlaying, setPlaying] = useState(false);
@@ -137,7 +142,7 @@ function Editor({ session, online, files, media }: EditorProps) {
   const changeSpeedTo = (next: number) => {
     setSpeedOpen(false);
     setSpeed(next);
-    changeRange(fitted(range, limitsFor(duration, next)));
+    changeRange(fitted(range, limitsFor(duration, next, maxSeconds)));
   };
 
   const send = async () => {
@@ -146,13 +151,14 @@ function Editor({ session, online, files, media }: EditorProps) {
     setError(undefined);
     setSending(true);
     try {
-      const voice = await media.encodeVoice(toPcm16(render()), { sampleRate });
+      const clip = render();
+      const data = await encodeClip(clip, media, () => files.get() === session);
       // Cancelled while encoding.
-      if (files.get() !== session) return;
+      if (!data) return;
       // Sending is silently ignored in a conversation that cannot be written to.
       if (toolbar.current.disabled) throw new Error('当前会话无法发送消息');
       await toolbar.current.sendContent(
-        [{ type: 'record', data: voice.data, duration: Math.min(maxRecordDuration, voice.duration) }],
+        [{ type: 'record', data, duration: Math.max(1, Math.round(clip.length / sampleRate)) }],
         { source: 'voice', consumeReply: false },
       );
       if (files.get() === session) files.close();
@@ -183,7 +189,7 @@ function Editor({ session, online, files, media }: EditorProps) {
   };
 
   const length = (range.end - range.start) / speed;
-  const isAtLimit = length >= maxRecordDuration - 0.001;
+  const isAtLimit = length >= maxSeconds - 0.001;
   return (
     <div ref={bar} role="region" aria-label="语音文件" tabIndex={-1} className="vf-bar" onKeyDown={onKeyDown}>
       <div className="vf-row" inert={isSending}>
@@ -221,7 +227,7 @@ function Editor({ session, online, files, media }: EditorProps) {
         <span className="vf-time">
           {clock(range.start)} – {clock(range.end)}
         </span>
-        <span className="vf-length" title={isAtLimit ? `语音最长 ${maxRecordDuration} 秒` : undefined}>
+        <span className="vf-length" title={isAtLimit ? `最长 ${maxSeconds} 秒，可以在插件设置里调整` : undefined}>
           {length.toFixed(1)} 秒
         </span>
         <div className="vf-tools" inert={isSending}>

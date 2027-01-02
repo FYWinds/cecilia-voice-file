@@ -1,5 +1,4 @@
 // The part of the file that gets sent, in seconds of the file.
-import { maxRecordDuration } from '@acidify/cecilia-plugin-sdk/model';
 
 export interface Range {
   readonly start: number;
@@ -16,9 +15,9 @@ export type Edge = keyof Range;
 
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-/** A voice message lasts half a second to 60 seconds after the speed change. */
-export function limitsFor(duration: number, speed: number): Limits {
-  return { duration, min: Math.min(0.5 * speed, duration), max: Math.min(maxRecordDuration * speed, duration) };
+/** A voice message lasts half a second to `maxSeconds` after the speed change. */
+export function limitsFor(duration: number, speed: number, maxSeconds: number): Limits {
+  return { duration, min: Math.min(0.5 * speed, duration), max: Math.min(maxSeconds * speed, duration) };
 }
 
 export function withEdge(range: Range, edge: Edge, time: number, { duration, min, max }: Limits): Range {

@@ -91,10 +91,50 @@ function fromPcm16(bytes: Uint8Array): Samples {
   return samples;
 }
 
-export function toPcm16(samples: Samples): Uint8Array {
+function toPcm16(samples: Samples): Uint8Array {
   const pcm = new Int16Array(samples.length);
   for (let i = 0; i < samples.length; i += 1) pcm[i] = Math.max(-1, Math.min(1, samples[i]!)) * 0x7fff;
   return new Uint8Array(pcm.buffer);
+}
+
+const silkHeaderSize = 10;
+/** Every SILK packet holds 20 ms. */
+const packetSize = sampleRate / 50;
+const chunkSize = 60 * sampleRate;
+const warmUpPackets = 50;
+
+/**
+ * Encodes to SILK, a minute at a time because Cecilia takes no more than 12 MB of samples at once. Each later chunk
+ * starts a second early and drops the packets of that second, so the encoder has settled by the time its packets count
+ * and the seams cannot be heard. Gives up with `undefined` once `isWanted` says no.
+ */
+export async function encodeClip(
+  clip: Samples,
+  media: RendererExtensionContext['media'],
+  isWanted: () => boolean,
+): Promise<Uint8Array | undefined> {
+  const parts: Uint8Array[] = [];
+  for (let at = 0; at < clip.length; at += chunkSize) {
+    const from = at === 0 ? 0 : at - warmUpPackets * packetSize;
+    const { data } = await media.encodeVoice(toPcm16(clip.subarray(from, at + chunkSize)), { sampleRate });
+    if (!isWanted()) return undefined;
+    parts.push(at === 0 ? data : data.subarray(packetOffset(data, warmUpPackets)));
+  }
+  if (parts.length === 1) return parts[0];
+  const silk = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    silk.set(part, offset);
+    offset += part.length;
+  }
+  return silk;
+}
+
+/** Where a packet starts: each one follows its own length, a 16-bit little-endian number. */
+function packetOffset(silk: Uint8Array, index: number): number {
+  let offset = silkHeaderSize;
+  for (let i = 0; i < index; i += 1) offset += 2 + silk[offset]! + silk[offset + 1]! * 0x100;
+  return offset;
 }
 
 const frameSize = 960;
