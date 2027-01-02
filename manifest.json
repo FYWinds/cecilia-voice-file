@@ -4,7 +4,7 @@
   "id": "voice-file",
   "name": "语音文件",
   "description": "选择音频或视频文件，裁剪、变速、试听后作为语音消息发送",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "FYWinds",
   "minCeciliaVersion": "0.30.0",
   "renderer": "renderer.mjs",
